@@ -1,0 +1,2091 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Penilaian Sumantif Akhir Semester (PSAS) - Bahasa Jawa Kelas 6</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Fredoka (ceria/judul) & Plus Jakarta Sans (bersih & terbaca) & Noto Sans Javanese -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+Javanese:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- jsPDF & jsPDF-AutoTable untuk ekspor hasil ujian ke PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <!-- Canvas Confetti untuk perayaan saat menyelesaikan ujian -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fredoka', 'Plus Jakarta Sans', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            java: ['Noto Sans Javanese', 'Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            skyfun: '#0284c7',
+            sunburst: '#f59e0b',
+            berry: '#ec4899',
+            minty: '#10b981',
+            grape: '#8b5cf6',
+          },
+          boxShadow: {
+            'chunky': '0 6px 0 0 rgba(15, 23, 42, 0.14)',
+            'chunky-sm': '0 4px 0 0 rgba(15, 23, 42, 0.12)',
+            'chunky-blue': '0 5px 0 0 #0369a1',
+            'chunky-amber': '0 5px 0 0 #b45309',
+            'chunky-emerald': '0 5px 0 0 #047857',
+            'chunky-pink': '0 5px 0 0 #be185d',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background:
+        radial-gradient(circle at 8% 12%, rgba(251, 191, 36, 0.24) 0%, transparent 32%),
+        radial-gradient(circle at 92% 10%, rgba(56, 189, 248, 0.24) 0%, transparent 34%),
+        radial-gradient(circle at 85% 88%, rgba(244, 114, 182, 0.22) 0%, transparent 36%),
+        radial-gradient(circle at 15% 85%, rgba(52, 211, 153, 0.22) 0%, transparent 34%),
+        #f8fafc;
+      min-height: 100vh;
+    }
+
+    .btn-3d {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+    }
+
+    .aksara-jawa {
+      font-family: 'Noto Sans Javanese', sans-serif;
+      font-size: 1.5rem;
+      line-height: 2.1;
+      letter-spacing: 0.02em;
+    }
+
+    /* Custom scrollbar halus */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .animate-float {
+      animation: floatSlow 3.5s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-amber-200 selection:text-slate-900">
+
+  <!-- ===================================================================== -->
+  <!-- TOAST / MESSAGE BOX NOTIFIKASI (PENGGANTI ALERT)                     -->
+  <!-- ===================================================================== -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-3 sm:px-0"></div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL KONFIRMASI PENGUMPULAN JAWABAN                                  -->
+  <!-- ===================================================================== -->
+  <div id="submit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 border-4 border-amber-400 shadow-2xl transform transition-all">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl font-bold shrink-0">
+          📝
+        </div>
+        <div>
+          <h3 class="font-display text-xl font-bold text-slate-900">Kumpulkan Jawaban PSAS?</h3>
+          <p class="text-xs text-slate-500">Pastikan seluruh jawabanmu sudah sesuai.</p>
+        </div>
+      </div>
+
+      <div id="modal-summary-box" class="bg-slate-50 rounded-2xl p-4 mb-5 border border-slate-200 text-sm space-y-1.5">
+        <!-- Diisi dinamis oleh JS -->
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3">
+        <button id="modal-cancel-btn" type="button" class="btn-3d w-full sm:w-1/2 py-3 px-4 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm">
+          ← Periksa Lagi
+        </button>
+        <button id="modal-confirm-btn" type="button" class="btn-3d w-full sm:w-1/2 py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm shadow-chunky-emerald">
+          Ya, Selesai & Nilai! ✓
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- HALAMAN 1: FORM DATA PRIBADI SISWA (SEBELUM MASUK UJIAN)             -->
+  <!-- ===================================================================== -->
+  <main id="login-view" class="min-h-screen flex items-center justify-center py-8 px-4 sm:px-6">
+    <div class="w-full max-w-4xl bg-white/95 backdrop-blur rounded-[2rem] border-4 border-sky-400 shadow-chunky overflow-hidden">
+      <!-- Banner Atas Berwarna Ceria -->
+      <div class="bg-gradient-to-r from-sky-500 via-indigo-500 to-fuchsia-500 p-6 sm:p-8 text-white relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/15"></div>
+        <div class="absolute -left-6 -bottom-10 w-28 h-28 rounded-full bg-amber-300/20"></div>
+
+        <div class="relative flex flex-col md:flex-row items-center gap-5 sm:gap-7">
+          <div class="text-center md:text-left flex-1">
+            <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-300 text-slate-900 font-extrabold text-xs uppercase tracking-wider mb-2 shadow-sm">
+              ✨ Tahun Pelajaran 2026/2027 • Waktu 90 Menit
+            </span>
+            <h1 class="font-display text-2xl sm:text-4xl font-bold leading-tight drop-shadow-sm">
+              Penilaian Sumantif Akhir Semester (PSAS)
+            </h1>
+            <p class="text-sky-100 font-medium text-sm sm:text-base mt-1">
+              Mata Pelajaran <strong class="text-amber-200">Bahasa Jawa</strong> • Kelas VI (Enam) • 40 Butir Soal Interaktif
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form Data Pribadi -->
+      <form id="student-form" class="p-6 sm:p-8 space-y-6" novalidate>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b-2 border-dashed border-slate-200">
+          <div>
+            <h2 class="font-display text-xl font-bold text-slate-800 flex items-center gap-2">
+              <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-base">🎒</span>
+              Isi Identitas Peserta Ujian
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Lengkapi data dirimu dengan benar sebelum memulai mengerjakan soal.</p>
+          </div>
+          <div class="bg-sky-50 border border-sky-200 rounded-2xl px-3.5 py-2 text-xs font-semibold text-sky-800 flex items-center gap-2">
+            <span>🕒</span>
+            <span id="realtime-clock">Memuat tanggal & waktu...</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Nama Siswa -->
+          <div class="md:col-span-2">
+            <label for="input-nama" class="block text-sm font-bold text-slate-700 mb-1.5">
+              Nama Lengkap Siswa <span class="text-rose-500">*</span>
+            </label>
+            <input
+              id="input-nama"
+              type="text"
+              placeholder="Contoh: Raka Pratama Wijaya"
+              required
+              class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-sky-500 focus:ring-4 focus:ring-sky-100 outline-none transition font-medium text-slate-800"
+            />
+            <p id="err-nama" class="hidden text-xs font-semibold text-rose-600 mt-1">Nama siswa wajib diisi!</p>
+          </div>
+
+          <!-- No Absen -->
+          <div>
+            <label for="input-absen" class="block text-sm font-bold text-slate-700 mb-1.5">
+              Nomor Absen <span class="text-rose-500">*</span>
+            </label>
+            <input
+              id="input-absen"
+              type="number"
+              min="1"
+              max="60"
+              placeholder="Contoh: 12"
+              required
+              class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-sky-500 focus:ring-4 focus:ring-sky-100 outline-none transition font-medium text-slate-800"
+            />
+            <p id="err-absen" class="hidden text-xs font-semibold text-rose-600 mt-1">Nomor absen wajib diisi (angka 1–60)!</p>
+          </div>
+
+          <!-- Kelas -->
+          <div>
+            <label for="input-kelas" class="block text-sm font-bold text-slate-700 mb-1.5">
+              Kelas <span class="text-rose-500">*</span>
+            </label>
+            <select
+              id="input-kelas"
+              required
+              class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-sky-500 focus:ring-4 focus:ring-sky-100 outline-none transition font-semibold text-slate-800 bg-white"
+            >
+              <option value="">-- Pilih Kelas --</option>
+              <option value="VI (Enam) A">VI (Enam) A</option>
+              <option value="VI (Enam) B">VI (Enam) B</option>
+              <option value="VI (Enam)" selected>VI (Enam)</option>
+            </select>
+            <p id="err-kelas" class="hidden text-xs font-semibold text-rose-600 mt-1">Silakan pilih kelas terlebih dahulu!</p>
+          </div>
+
+          <!-- Tanggal Ujian Realtime -->
+          <div class="md:col-span-2">
+            <label for="input-tanggal" class="block text-sm font-bold text-slate-700 mb-1.5">
+              Hari / Tanggal Ujian (Realtime)
+            </label>
+            <input
+              id="input-tanggal"
+              type="text"
+              readonly
+              class="w-full px-4 py-3 rounded-2xl border-2 border-amber-200 bg-amber-50/70 font-bold text-amber-900 outline-none cursor-not-allowed"
+            />
+          </div>
+        </div>
+
+        <!-- Informasi Aturan Penting -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+          <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start gap-2.5">
+            <span class="text-xl">⏱️</span>
+            <div>
+              <p class="text-xs font-extrabold text-emerald-900">Durasi 90 Menit</p>
+              <p class="text-[11px] text-emerald-700">Hitung mundur otomatis saat ujian dimulai.</p>
+            </div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-2.5">
+            <span class="text-xl">🤔</span>
+            <div>
+              <p class="text-xs font-extrabold text-amber-900">Tanda Ragu-Ragu</p>
+              <p class="text-[11px] text-amber-800">Tandai soal ragu & pantau progres di panel navigasi.</p>
+            </div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-purple-50 border border-purple-200 flex items-start gap-2.5">
+            <span class="text-xl">🔒</span>
+            <div>
+              <p class="text-xs font-extrabold text-purple-900">Wajib Terjawab Semua</p>
+              <p class="text-[11px] text-purple-800">Tombol Selesai aktif jika seluruh 40 soal terjawab.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2 flex justify-end">
+          <button
+            type="submit"
+            class="btn-3d w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-600 hover:to-indigo-700 text-white font-display text-lg font-bold shadow-chunky-blue flex items-center justify-center gap-2.5 cursor-pointer"
+          >
+            <span>Mulai Mengerjakan PSAS</span>
+            <span>🚀</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- HALAMAN 2: TAMPILAN UJIAN INTERAKTIF (40 SOAL)                        -->
+  <!-- ===================================================================== -->
+  <div id="exam-view" class="hidden min-h-screen flex flex-col">
+    <!-- Header Sticky Ujian -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b-2 border-sky-200 shadow-sm">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <!-- Identitas Sekolah & Siswa -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-display font-bold text-sm sm:text-base text-slate-900 truncate">
+                PSAS Bahasa Jawa • Kelas VI
+              </span>
+              <span class="hidden md:inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700">
+                TP 2026/2027
+              </span>
+            </div>
+            <p id="header-student-info" class="text-xs text-slate-600 font-semibold truncate">
+              <!-- Diisi JS -->
+            </p>
+          </div>
+        </div>
+
+        <!-- Timer & Tombol Panel Mobile -->
+        <div class="flex items-center gap-2 sm:gap-3 ml-auto">
+          <div id="timer-box" class="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-amber-100 border-2 border-amber-300 text-amber-950 font-extrabold text-sm sm:text-base shadow-sm">
+            <span>⏳</span>
+            <span id="timer-display" class="tabular-nums">90:00</span>
+          </div>
+
+          <button
+            id="toggle-nav-drawer-btn"
+            type="button"
+            class="lg:hidden btn-3d px-3 py-2 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs sm:text-sm border border-sky-300 flex items-center gap-1.5"
+          >
+            <span>📋</span>
+            <span>Nomor Soal</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Bar Progres Pengerjaan -->
+      <div class="w-full h-2 bg-slate-100">
+        <div id="top-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 via-sky-500 to-indigo-500 transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </header>
+
+    <!-- Konten Utama Ujian: Kolom Soal (Kiri) & Panel Navigasi (Kanan) -->
+    <div class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Area Soal -->
+      <section class="lg:col-span-8 space-y-5">
+        <!-- Kartu Bagian & Nomor Soal -->
+        <div class="bg-white rounded-3xl border-2 border-slate-200 shadow-chunky-sm p-5 sm:p-7">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="q-section-badge" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide bg-sky-100 text-sky-800">
+                I. Pilihan Ganda
+              </span>
+              <span id="q-number-badge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-slate-900 text-white">
+                Soal No. 1 / 40
+              </span>
+            </div>
+
+            <!-- Tombol Ragu-Ragu -->
+            <button
+              id="btn-toggle-doubt"
+              type="button"
+              class="btn-3d px-3.5 py-1.5 rounded-xl border-2 border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
+            >
+              <span id="doubt-icon">🤔</span>
+              <span id="doubt-label">Tandai Ragu-Ragu</span>
+            </button>
+          </div>
+
+          <!-- Petunjuk Bagian -->
+          <div id="q-instruction" class="mb-4 px-4 py-2.5 rounded-2xl bg-indigo-50/80 border border-indigo-100 text-xs sm:text-sm font-semibold text-indigo-900">
+            <!-- Diisi JS -->
+          </div>
+
+          <!-- Stimulus / Bacaan / Tembang (Jika Ada) -->
+          <div id="q-stimulus-box" class="hidden mb-5 p-4 sm:p-5 rounded-2xl bg-amber-50/80 border-2 border-amber-200 text-slate-800">
+            <!-- Diisi JS -->
+          </div>
+
+          <!-- Teks Pertanyaan -->
+          <div id="q-prompt" class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed mb-5">
+            <!-- Diisi JS -->
+          </div>
+
+          <!-- Wadah Pilihan Jawaban (PG / PG Kompleks / Menjodohkan) -->
+          <div id="q-options-container" class="space-y-3">
+            <!-- Diisi JS -->
+          </div>
+        </div>
+
+        <!-- Baris Navigasi Sebelumnya / Selanjutnya -->
+        <div class="flex items-center justify-between gap-3">
+          <button
+            id="btn-prev-q"
+            type="button"
+            class="btn-3d px-5 py-3.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm sm:text-base border-2 border-slate-300 shadow-chunky-sm flex items-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+          >
+            <span>←</span>
+            <span>Sebelumnya</span>
+          </button>
+
+          <button
+            id="btn-next-q"
+            type="button"
+            class="btn-3d px-6 py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm sm:text-base shadow-chunky-blue flex items-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+          >
+            <span>Selanjutnya</span>
+            <span>→</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Panel Navigasi Soal (Sidebar Kanan / Drawer Mobile) -->
+      <aside id="nav-panel" class="lg:col-span-4 bg-white rounded-3xl border-2 border-slate-200 shadow-chunky-sm p-5 lg:sticky lg:top-24 space-y-5">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-display text-lg font-bold text-slate-900">Daftar Nomor Soal</h3>
+            <span id="answered-counter-text" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
+              0 / 40 Terjawab
+            </span>
+          </div>
+          <p class="text-xs text-slate-500">Klik nomor untuk melompat ke soal yang diinginkan.</p>
+        </div>
+
+        <!-- Legenda Status Soal -->
+        <div class="grid grid-cols-2 gap-2 text-xs font-semibold bg-slate-50 p-3 rounded-2xl border border-slate-200">
+          <div class="flex items-center gap-2">
+            <span class="w-4 h-4 rounded-md bg-emerald-500 inline-block shrink-0"></span>
+            <span>Sudah Dikerjakan</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-4 h-4 rounded-md bg-white border-2 border-slate-300 inline-block shrink-0"></span>
+            <span>Belum Dikerjakan</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-4 h-4 rounded-md bg-amber-400 inline-block shrink-0"></span>
+            <span>Ragu-Ragu</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-4 h-4 rounded-md ring-2 ring-sky-600 bg-sky-100 inline-block shrink-0"></span>
+            <span>Sedang Dibuka</span>
+          </div>
+        </div>
+
+        <!-- Filter Cepat Status Soal -->
+        <div class="flex gap-1.5 text-xs font-bold">
+          <button type="button" data-filter="all" class="filter-nav-btn flex-1 py-1.5 px-2 rounded-xl bg-slate-900 text-white cursor-pointer">Semua</button>
+          <button type="button" data-filter="unanswered" class="filter-nav-btn flex-1 py-1.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Belum</button>
+          <button type="button" data-filter="doubt" class="filter-nav-btn flex-1 py-1.5 px-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 cursor-pointer">Ragu</button>
+        </div>
+
+        <!-- Grid 40 Nomor Soal -->
+        <div id="question-grid" class="grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-5 gap-2 max-h-72 overflow-y-auto p-1">
+          <!-- Diisi JS -->
+        </div>
+
+        <!-- Pesan Peringatan Jika Belum Semua Terjawab -->
+        <div id="incomplete-warning" class="p-3.5 rounded-2xl bg-rose-50 border-2 border-rose-200 text-rose-800 text-xs font-bold flex items-start gap-2">
+          <span class="text-base shrink-0">⚠️</span>
+          <div>
+            <span>Masih ada <strong id="remaining-count-text">40</strong> soal belum dikerjakan!</span>
+            <p class="font-medium text-rose-700 mt-0.5">Tombol Selesai baru bisa diklik setelah semua 40 soal terjawab.</p>
+          </div>
+        </div>
+
+        <!-- Tombol Selesai Ujian (Terkunci Jika Ada Soal Belum Dikerjakan) -->
+        <button
+          id="btn-finish-exam"
+          type="button"
+          disabled
+          class="btn-3d w-full py-4 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none text-white font-display text-base sm:text-lg font-bold shadow-chunky-emerald flex items-center justify-center gap-2 transition cursor-pointer disabled:cursor-not-allowed"
+        >
+          <span>🏁</span>
+          <span>Selesai & Lihat Nilai</span>
+        </button>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- HALAMAN 3: HASIL UJIAN, REKAP GOOGLE FORM STYLE, EMAIL & DOWNLOAD PDF -->
+  <!-- ===================================================================== -->
+  <section id="result-view" class="hidden min-h-screen py-8 px-3 sm:px-6">
+    <div class="max-w-6xl mx-auto space-y-6">
+
+      <!-- Kartu Skor Utama -->
+      <div class="bg-white rounded-[2rem] border-4 border-emerald-400 shadow-chunky overflow-hidden">
+        <div class="bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 p-6 sm:p-8 text-white">
+          <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="flex items-center gap-4">
+              <div>
+                <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-white text-xs font-extrabold uppercase tracking-wider mb-1.5">
+                  🎉 Hasil Penilaian Sumantif Akhir Semester (PSAS)
+                </span>
+                <h1 class="font-display text-2xl sm:text-3xl font-bold">Rekapitulasi Nilai Bahasa Jawa Kelas VI</h1>
+                <p id="result-student-meta" class="text-emerald-50 text-xs sm:text-sm font-semibold mt-1">
+                  <!-- Diisi JS -->
+                </p>
+              </div>
+            </div>
+
+            <!-- Lingkaran Nilai Akhir -->
+            <div class="bg-white text-slate-900 rounded-3xl px-7 py-5 text-center shadow-lg border-4 border-amber-300 shrink-0">
+              <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Nilai Akhir</p>
+              <p id="final-score-value" class="font-display text-4xl sm:text-5xl font-bold text-indigo-600 my-1 tabular-nums">0</p>
+              <p id="final-raw-score-text" class="text-xs font-bold text-slate-600">Skor: 0 / 60</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ringkasan Statistik & Tombol Aksi (PDF & Kirim Email Google Form Style) -->
+        <div class="p-6 sm:p-8 space-y-6">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200">
+              <p class="text-xs font-bold text-sky-700">Pilihan Ganda (1–20)</p>
+              <p id="stat-pg-score" class="font-display text-2xl font-bold text-sky-950 mt-1">0 / 20</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-purple-50 border border-purple-200">
+              <p class="text-xs font-bold text-purple-700">PG Kompleks (21–30)</p>
+              <p id="stat-pgk-score" class="font-display text-2xl font-bold text-purple-950 mt-1">0 / 20</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+              <p class="text-xs font-bold text-amber-800">Menjodohkan (31–40)</p>
+              <p id="stat-match-score" class="font-display text-2xl font-bold text-amber-950 mt-1">0 / 20</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+              <p class="text-xs font-bold text-emerald-700">Status Kelulusan</p>
+              <p id="stat-predicate" class="font-display text-lg sm:text-xl font-bold text-emerald-900 mt-1">-</p>
+            </div>
+          </div>
+
+          <!-- Status Pengiriman Email Otomatis ke Guru -->
+          <div id="email-delivery-banner" class="p-4 sm:p-5 rounded-2xl bg-indigo-50 border-2 border-indigo-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+              <span class="text-2xl mt-0.5">📧</span>
+              <div>
+                <h3 class="font-bold text-sm sm:text-base text-indigo-950">
+                  Pengiriman Hasil Ujian ke Email Guru: <span class="underline">risakhoiriyah78@gmail.com</span>
+                </h3>
+                <p id="email-status-detail" class="text-xs sm:text-sm text-indigo-800 mt-0.5">
+                  Menyiapkan paket rekapitulasi lengkap seperti Google Form...
+                </p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <a
+                id="mailto-direct-link"
+                href="#"
+                class="btn-3d px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center gap-1.5"
+              >
+                <span>✉️</span>
+                <span>Buka di Aplikasi Email</span>
+              </a>
+              <button
+                id="btn-copy-summary"
+                type="button"
+                class="btn-3d px-4 py-2.5 rounded-xl bg-white hover:bg-indigo-100 text-indigo-900 font-bold text-xs sm:text-sm border border-indigo-300 flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>📋</span>
+                <span>Salin Rekap</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Tombol Download PDF & Ulangi -->
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+            <button
+              id="btn-retake-exam"
+              type="button"
+              class="btn-3d w-full sm:w-auto px-5 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm border-2 border-slate-300 flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>🔄</span>
+              <span>Kerjakan Ulang / Ganti Siswa</span>
+            </button>
+
+            <button
+              id="btn-download-pdf"
+              type="button"
+              class="btn-3d w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white font-display text-base sm:text-lg font-bold shadow-chunky-pink flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>📄</span>
+              <span>Download Hasil Ujian (PDF)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pratinjau Lengkap ala Google Form (Semua Soal, Jawaban Siswa, Kunci & Skor) -->
+      <div class="bg-white rounded-3xl border-2 border-slate-200 shadow-chunky-sm p-5 sm:p-7">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b-2 border-slate-100">
+          <div>
+            <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-900">
+              Lembar Jawaban & Pembahasan Lengkap (1–40)
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500">
+              Ditampilkan lengkap seperti rekap respons Google Form beserta skor tiap butir soal.
+            </p>
+          </div>
+          <div class="flex gap-2 text-xs font-bold">
+            <button type="button" data-res-filter="all" class="res-filter-btn px-3 py-1.5 rounded-xl bg-slate-900 text-white cursor-pointer">Semua (40)</button>
+            <button type="button" data-res-filter="wrong" class="res-filter-btn px-3 py-1.5 rounded-xl bg-rose-100 text-rose-800 hover:bg-rose-200 cursor-pointer">Perlu Diperhatikan</button>
+          </div>
+        </div>
+
+        <div id="result-items-list" class="space-y-4">
+          <!-- Diisi JS -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIKA APLIKASI UJIAN, PENILAIAN, EMAIL & GENERATOR PDF               -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ===================================================================
+      // 1. KONFIGURASI UJIAN, PILIHAN MENJODOHKAN & BANK 40 SOAL RESMI
+      // ===================================================================
+      const EXAM_CONFIG = {
+        durationSeconds: 90 * 60, // 90 menit
+        maxRawScore: 60,
+        academicYear: '2026/2027',
+        teacherEmail: 'risakhoiriyah78@gmail.com'
+      };
+
+      const MATCH_CHOICES = [
+        { key: 'A', label: 'A. Deskripsi' },
+        { key: 'B', label: 'B. Gambuh' },
+        { key: 'C', label: 'C. Pasangan' },
+        { key: 'D', label: 'D. Pangkur' },
+        { key: 'E', label: 'E. Pariwara/Iklan' },
+        { key: 'F', label: 'F. Saloka' },
+        { key: 'G', label: 'G. Paribasan' },
+        { key: 'H', label: 'H. Ngoko Lugu' },
+        { key: 'I', label: 'I. Ngoko Alus' },
+        { key: 'J', label: 'J. Wulu' }
+      ];
+
+      const QUESTIONS = [
+        // I. PILIHAN GANDA (1 - 20) - Skor 1 per butir benar
+        {
+          id: 1,
+          type: 'pg',
+          sectionLabel: 'I. Pilihan Ganda',
+          maxScore: 1,
+          instruction: 'Wangsulana pitakon ing ngisor iki kanthi milih siji wangsulan A, B, C, utawa D kang paling trep!',
+          prompt: 'Teks informasi kang isine ngandharake kedadeyan nyata sing lagi anget (aktual) lan bener-bener dumadi (faktual) diarani … .',
+          options: { A: 'Persuasi', B: 'Pariwara', C: 'Pawarta', D: 'Slogan' },
+          correct: 'C'
+        },
+        {
+          id: 2,
+          type: 'pg',
+          sectionLabel: 'I. Pilihan Ganda',
+          maxScore: 1,
+          instruction: 'Wangsulana pitakon ing ngisor iki kanthi milih siji wangsulan A, B, C, utawa D kang paling trep!',
+          stimulus: '<p class="text-sm leading-relaxed space-y-1"><strong>Wacanen telung cuplikan ing ngisor iki!</strong><br>(1) “Dina Senin, siswa kelas VI SDN Babat Agung nganakake kerja bakti ngresiki lingkungan sekolah.”<br>(2) “Tuku sepatu Sinar, awet lan murah, diskon 50% mung dina iki!”<br>(3) “Ayo, kanca-kanca, mangga kita jaga kebersihan sekolah bareng-bareng!”</p>',
+          prompt: 'Cuplikan kang kalebu teks pawarta lan alesane kang trep yaiku … .',
+          options: {
+            A: '(2), amarga ngandharake kedadeyan nyata kanthi gamblang.',
+            B: '(3), amarga ngemot informasi nyata kang wis dumadi.',
+            C: '(1), amarga ngandharake kedadeyan nyata lan ana wektu, pelaku, lan kegiatane.',
+            D: '(1), amarga ngajak wong liya supaya nindakake sawijining perkara.'
+          },
+          correct: 'C'
+        },
+        {
+          id: 3,
+          type: 'pg',
+          sectionLabel: 'I. Pilihan Ganda',
+          maxScore: 1,
+          instruction: 'Wangsulana pitakon ing ngisor iki kanthi milih siji wangsulan A, B, C, utawa D kang paling trep!',
+          prompt: 'Teks informasi awujud … .',
+          options: { A: 'lisan wae', B: 'lisan, tulisan, lan gambar', C: 'tulisan', D: 'gambar' },
+          correct: 'B'
+        },
+        {
+          id: 4,
+          type: 'pg',
+          sectionLabel: 'I. Pilihan Ganda',
+          maxScore: 1,
+          instruction: 'Wangsulana pitakon ing ngisor iki kanthi milih siji wangsulan A, B, C, utawa D kang paling trep!',
+          prompt: 'SDN Botoputih arep ngadani lomba kebersihan kelas. Sesanti/slogan kang paling trep kanggo ditempel ing tembok kelas yaiku … .',
+          options: {
+            A: '“Susu Macan, regane mirah khasiate wah !”',
+            B: '“Siswa kelas VI nembe wae nganakake kerja bakti ing latar sekolah.”',
+            C: '“Kelas iku ruangan kang amba, nduweni papat jendhela lan rong lawang.”',
+            D: '“Kelas resik, atiku seneng, sinau dadi gampang !”'
+          },
+          correct: 'D'
+        },
+        {
+          id: 5,
+          type: 'pg',
+          sectionLabel: 'I. Pilihan Ganda',
+          maxScore: 1,
+          instruction: 'Wangsulana pitakon ing ngisor iki kanthi milih siji wangsulan A, B, C, utawa D kang paling trep!',
+          prompt: 'Rani kepengin dadi juara olimpiade sains. Saben dina dheweke ngorbanake wektu dolan lan nyisihake dhuwit jajan kanggo tuku buku latihan soal. Semboyan kang trep karo laku kang ditindakake Rani yaiku … .',
+          options: {
+            A: '“Rawe-rawe rantas, malang-malang putung.”',
+            B: '“Jer Basuki Mawa Beya.”',
+            C: '“Tut Wuri Handayani.”',
+            D: '“Bhinneka Tunggal Ika.”'
+          },
+          correct: 'B'
+        },
+        {
+          id: 6,
+          type: 'pg',
+          sectionLabel: 'I. Pilihan Ganda',
+          maxScore: 1,
+          instruction: 'Wangsulana pitakon ing ngisor iki kanthi milih siji wangsulan A, B, C, utawa D kang paling trep!',
+          stimulus: '<p class="font-bold text-amber-950 mb-2">“Ayo Jaga Keresikan Lingkungan Sekolah”</p><p class="text-sm leading-relaxed space-y-2">Para kanca lan Bapak/Ibu guru ingkang kinurmatan,<br>Lingkungan sekolah sing resik iku nggambarake pribadine wong sing ana ing njerone. Yen sekolah kita resik, kita sedaya mesthi bakal krasa ayem lan kersa sinau kanthi jenjem. Nanging, coba pirsani ing sakupenge kita, taksih wonten kanca-kanca sing kirang nggatekake babagan keresikan, kayata mbuwang uwuh sembarangan.<br>Mula saka kuwi, mangga kita sedaya nyengkuyung program keresikan sekolah. Gotong royong njaga kelas lan latar sekolah supados tetep asri. Menawi panjenengan sedaya kersa mbuwang uwuh ing panggonane, mboten napa-napa sing abot, nanging paedahe bakal ageng sanget kagem kesehatan kita sedaya.<br>Ayo, bareng-bareng kita wujudake sekolah sing resik sehat, lan nyaman! Yen mboten kita, sinten malih? Yen mboten sakmenika, kapan malih !</p>',
+          prompt: 'Adhedhasar teks ing dhuwur, bagean kang paling nuduhake yen teks kasebut kalebu teks persuasi yaiku … .',
+          options: {
+            A: '“Lingkungan sekolah sing resik iku nggambarake pribadine wong sing ana ing njerone.”',
+            B: '“Taksih wonten kanca-kanca sing kirang nggatekake babagan keresikan.”',
+            C: '“Yen sekolah kita resik, kita sedaya mesthi bakal krasa ayem lan kersa sinau kanthi jenjem.”',
+            D: '“Ayo, bareng-bareng kita wujudake sekolah sing resik sehat, lan nyaman !”'
+          },
+          correct: 'D'
+        },
+        {
+          id: 7,
+          type: 'pg',
+          sectionLabel: 'I. Pilihan Ganda',
+          maxScore: 1,
+          instruction: 'Wangsulana pitakon ing ngisor iki kanthi milih siji wangsulan A, B, C, utawa D kang paling trep!',
+          prompt: 'Ukara krama alus sing bener yaiku … .',
+          options: { A: '“Aku arep lunga saiki.”', B: '“Kula badhe kesah samenika.”', C: '“Kowe wis mangan ?”', D: '“Aku wis dhahar.”' },
+          correct: 'B'
+        },
+        {
+          id: 8,
+          type: 'pg',
+          sectionLabel: 'I. Pilihan Ganda',
+          maxScore: 1,
+          instruction: 'Wangsulana pitakon ing ngisor iki kanthi milih siji wangsulan A, B, C, utawa D kang paling trep!',
+          prompt: 'Mas Adi lunga menyang Kediri.<br>Ukara nganggo basa ngoko lugu kasebut yen diowahi ing basa ngoko alus dadi … .',
+          options: {
+            A: 'Mas Adi tindak menyang Kediri',
+            B: 'Mas Adi tindak dhateng Kediri',
+            C: 'Mas Adi kesah menyang Kediri',
+            D: 'Mas Adi kesah dhateng Kediri'
+          },
+          correct: 'A'
+        },
+        {
+          id: 9,
+          type: 'pg',
+          sectionLabel: 'I. Pilihan Ganda',
+          maxScore: 1,
+          instruction: 'Wangsulana pitakon ing ngisor iki kanthi milih siji wangsulan A, B, C, utawa D kang paling trep!',
+          prompt: 'Tembang macapat yaiku tembang kang diwaca papat-papat utawa tembang waosan kapapat sing kaiket dening … .',
+          options: {
+            A: 'guru gatra, guru wilangan, lan guru lagu',
+            B: 'judhul, paraga, lan latar',
+            C: 'bait lan dialog',
+            D: 'irama bebas'
+          },
+          correct: 'A'
+        },
+        {
+          id: 10,
+          type: 'pg',
+          sectionLabel: 'I. Pilihan Ganda',
+          maxScore: 1,
+          instruction: 'Wangsulana pitakon ing ngisor iki kanthi milih siji wangsulan A, B, C, utawa D kang paling trep!',
+          stimulus: '<p class="font-bold text-amber-950 mb-1">Wacanen tembang iki! (nomor 10–12)</p><p class="italic text-sm sm:text-base leading-relaxed">Mripat kudu awas ndulu<br>Mring pituduh kang sayekti<br>Sapa temen bakal mulyat<br>Ngudi ngelmu nora lali<br>Dadi bocah kang Prayoga<br>Andhap asor mring semawi</p>',
+          prompt: 'Tembang macapat ing dhuwur dumadi saka … gatra.',
+          options: { A: '7', B: '6', C: '5', D: '4' },
+          correct: 'B'
+        },
+        {
+          id: 11,
+          type: 'pg',
+          sectionLabel: 'I. Pilihan Ganda',
+          maxScore: 1,
+          instruction: 'Wangsulana pitakon ing ngisor iki kanthi milih siji wangsulan A, B, C, utawa D kang paling trep!',
+          stimulus: '<p class="font-bold text-amber-950 mb-1">Wacanen tembang iki! (nomor 10–12)</p><p class="italic text-sm sm:text-base leading-relaxed">Mripat kudu awas ndulu<br>Mring pituduh kang sayekti<br>Sapa temen bakal mulyat<br>Ngudi ngelmu nora lali<br>Dadi bocah kang Prayoga<br>Andhap asor mring semawi</p>',
+          prompt: 'Gatra kaping telu tembang ing dhuwur arep diganti. Ukara pengganti kang isih trep karo guru wilangan lan guru lagune yaiku … .',
+          options: {
+            A: 'Sapa temen bakal luhur',
+            B: 'Sapa temen bakal bejo',
+            C: 'Sapa temen bakal mulya',
+            D: 'Sapa temen bakal slamet'
+          },
+          correct: 'C'
+        },
+        {
+          id: 12,
+          type: 'pg',
+          sectionLabel: 'I. Pilihan Ganda',
+          maxScore: 1,
+          instruction: 'Wangsulana pitakon ing ngisor iki kanthi milih siji wangsulan A, B, C, utawa D kang paling trep!',
+          stimulus: '<p class="font-bold text-amber-950 mb-1">Wacanen tembang iki! (nomor 10–12)</p><p class="italic text-sm sm:text-base leading-relaxed">Mripat kudu awas ndulu<br>Mring pituduh kang sayekti<br>Sapa temen bakal mulyat<br>Ngudi ngelmu nora lali<br>Dadi bocah kang Prayoga<br>Andhap asor mring semawi</p>',
+          prompt: 'Adhedhasar guru wilangan lan guru lagune, tembang ing dhuwur kalebu tembang macapat … .',
+          options: {
+            A: 'Pangkur, amarga guru wilangane 8, 11, 8, 7, 12, 8, 8.',
+            B: 'Pucung, amarga guru wilangane 12, 6, 8, 12.',
+            C: 'Gambuh, amarga guru wilangane 7, 10, 12, 8, 8.',
+            D: 'Kinanthi, amarga guru wilangane 8 ing saben gatra lan guru lagune u, i, a, i, a, i.'
+          },
+          correct: 'D'
+        },
+        {
+          id: 13,
+          type: 'pg',
+          sectionLabel: 'I. Pilihan Ganda',
+          maxScore: 1,
+          instruction: 'Wangsulana pitakon ing ngisor iki kanthi milih siji wangsulan A, B, C, utawa D kang paling trep!',
+          prompt: '<span class="aksara-jawa font-bold text-slate-900">ꦧꦏ꧀ꦱꦺꦴ</span> aksara latine yaiku … .',
+          options: { A: 'paksa', B: 'bakso', C: 'sawah', D: 'ngaso' },
+          correct: 'B'
+        },
+        {
+          id: 14,
+          type: 'pg',
+          sectionLabel: 'I. Pilihan Ganda',
+          maxScore: 1,
+          instruction: 'Wangsulana pitakon ing ngisor iki kanthi milih siji wangsulan A, B, C, utawa D kang paling trep!',
+          prompt: '<span class="aksara-jawa font-bold text-slate-900">ꦲꦺꦴꦭꦺꦃ ꦱꦺꦒꦺꦴꦧꦺꦂꦏꦠꦤ꧀</span> yen diwaca unine … .',
+          options: {
+            A: 'Oleh sego goreng',
+            B: 'Oleh sego kuning',
+            C: 'Oleh sego berkat',
+            D: 'Oleh sego berkatan'
+          },
+          correct: 'D'
+        },
+        {
+          id: 15,
+          type: 'pg',
+          sectionLabel: 'I. Pilihan Ganda',
+          maxScore: 1,
+          instruction: 'Wangsulana pitakon ing ngisor iki kanthi milih siji wangsulan A, B, C, utawa D kang paling trep!',
+          prompt: 'Basa sing dirakit kanthi cara tembunge digabung karo tembung liya saengga dadi basa sing endah lan nresepake ati diarani … .',
+          options: { A: 'basa pangeling', B: 'basa krama', C: 'basa ngoko', D: 'basa rinengga' },
+          correct: 'D'
+        },
+        {
+          id: 16,
+          type: 'pg',
+          sectionLabel: 'I. Pilihan Ganda',
+          maxScore: 1,
+          instruction: 'Wangsulana pitakon ing ngisor iki kanthi milih siji wangsulan A, B, C, utawa D kang paling trep!',
+          prompt: 'Unen-unen yaiku … .',
+          options: {
+            A: 'tetembungan tartamtu sajerone ukara, kang ora nduweni titikan tartamtu',
+            B: 'tetembungan sajerone ukara, kang miturut adat',
+            C: 'tetembungan tartamtu sajerone ukara, kang nduweni titikan tartamtu',
+            D: 'tetembungan tartamtu kang endah'
+          },
+          correct: 'C'
+        },
+        {
+          id: 17,
+          type: 'pg',
+          sectionLabel: 'I. Pilihan Ganda',
+          maxScore: 1,
+          instruction: 'Wangsulana pitakon ing ngisor iki kanthi milih siji wangsulan A, B, C, utawa D kang paling trep!',
+          prompt: 'Unen-unen kang ajeg panggonane ngemu surasa pepindhan kang dipindhakake sifate utawa kahanane wong diarani unen-unen … .',
+          options: { A: 'Paribasan', B: 'Pepindhan', C: 'Bebasan', D: 'Saloka' },
+          correct: 'C'
+        },
+        {
+          id: 18,
+          type: 'pg',
+          sectionLabel: 'I. Pilihan Ganda',
+          maxScore: 1,
+          instruction: 'Wangsulana pitakon ing ngisor iki kanthi milih siji wangsulan A, B, C, utawa D kang paling trep!',
+          prompt: 'Sing kalebu paribasan yaiku … .',
+          options: {
+            A: 'Pitik trondol diumbar ing padaringan',
+            B: 'Bebek mungsuh mliwis',
+            C: 'Ula marani gebug',
+            D: 'Kutuk marani sunduk'
+          },
+          correct: 'A'
+        },
+        {
+          id: 19,
+          type: 'pg',
+          sectionLabel: 'I. Pilihan Ganda',
+          maxScore: 1,
+          instruction: 'Wangsulana pitakon ing ngisor iki kanthi milih siji wangsulan A, B, C, utawa D kang paling trep!',
+          prompt: 'Danu iku putrane Pak Lurah. Dheweke pinter lan awake kuwat, nanging seneng nyombong lan ngremehake kanca-kancane. Paribasan kang trep kanggo nggambarake sikap Danu yaiku … .',
+          options: {
+            A: 'Sepi ing pamrih rame ing gawe',
+            B: 'Adigang, adigung, adiguna',
+            C: 'Desa mawa cara negara mawa tata',
+            D: 'Alon-alon waton kelakon'
+          },
+          correct: 'B'
+        },
+        {
+          id: 20,
+          type: 'pg',
+          sectionLabel: 'I. Pilihan Ganda',
+          maxScore: 1,
+          instruction: 'Wangsulana pitakon ing ngisor iki kanthi milih siji wangsulan A, B, C, utawa D kang paling trep!',
+          prompt: 'Pak Rahmat pindhah saka Lamongan menyang Bali. Ing panggonan anyar, dheweke ngerti yen adat lan tata cara masyarakate beda karo ing desane, mula dheweke sinau nyocogake dhiri. Paribasan kang trep karo kahanan Pak Rahmat yaiku … .',
+          options: {
+            A: 'Sepi ing pamrih rame ing gawe',
+            B: 'Ana catur mungkur',
+            C: 'Njajah desa milang kori',
+            D: 'Desa mawa cara negara mawa tata'
+          },
+          correct: 'D'
+        },
+
+        // II. PILIHAN GANDA KOMPLEKS (21 - 30) - Skor 0-2 per butir
+        {
+          id: 21,
+          type: 'pgk',
+          sectionLabel: 'II. Pilihan Ganda Kompleks',
+          maxScore: 2,
+          instruction: 'Wacanen saben stimulus kanthi premati, banjur pilih pratelan kang bener! (Wangsulan bener bisa luwih saka siji)',
+          stimulus: '<p class="font-bold text-amber-950 mb-1">Stimulus 1 – Teks Pawarta (kanggo soal nomor 21)</p><p class="font-semibold text-sm mb-1">Siswa SDN 1 Sukolilo Nindakake Kerja Bakti</p><p class="text-sm leading-relaxed">Dina Jumat, 20 November 2026 siswa SDN 1 Sukolilo nindakake kerja bakti ing lingkungan sekolah. Kegiatan kasebut ditindakake kanggo njaga kebersihan lan kaendahan sekolah. Para siswa nyapu halaman, ngresiki selokan, lan nata pot kembang. Kegiatan kerja bakti dipimpin dening guru kelas lan diikuti kabeh siswa kanthi semangat.</p>',
+          prompt: 'Adhedhasar Stimulus 1, kesimpulan kang bener yaiku … .',
+          options: {
+            A: 'Para siswa nduweni rasa tanggung jawab lan gotong royong marang kebersihan sekolah.',
+            B: 'Kerja bakti kasebut mung ditindakake dening siswa kelas VI.',
+            C: 'Teks kasebut kalebu pawarta amarga ngemot kedadeyan nyata kanthi wektu, panggonan, lan pelaku.',
+            D: 'Teks kasebut ngajak maca supaya melu kerja bakti.'
+          },
+          correct: ['A', 'C']
+        },
+        {
+          id: 22,
+          type: 'pgk',
+          sectionLabel: 'II. Pilihan Ganda Kompleks',
+          maxScore: 2,
+          instruction: 'Wacanen saben stimulus kanthi premati, banjur pilih pratelan kang bener! (Wangsulan bener bisa luwih saka siji)',
+          stimulus: '<p class="font-bold text-amber-950 mb-1">Stimulus 2 – Teks Deskripsi (kanggo soal nomor 22)</p><p class="font-semibold text-sm mb-1">Perpustakaan Sekolahku</p><p class="text-sm leading-relaxed">Perpustakaan SDN 1 Babat papané resik lan nyaman. Ing njero perpustakaan ana rak-rak buku kang ditata kanthi rapi. Buku-buku kasebut dumadi saka buku pelajaran, dongeng, ensiklopedia, lan buku pengetahuan umum. Ing pojok ruangan ana meja lan kursi kanggo maca. Perpustakaan kasebut dadi papan favorit siswa kanggo maca lan golek ilmu.</p>',
+          prompt: 'Adhedhasar Stimulus 2, supaya deskripsi kasebut luwih gamblang lan pamaca kaya-kaya bisa ndeleng dhewe, ukara tambahan kang trep yaiku … .',
+          options: {
+            A: 'Rak-rak kayu kang dhuwure tekan plafon kasebut ditata urut miturut jinis bukune.',
+            B: 'Perpustakaan iku apik banget.',
+            C: 'Hawane adhem amarga ana jendhela amba ing sisih wetan lan kipas angin ing plafon.',
+            D: 'Siswa kudu sinau kanthi tenanan.'
+          },
+          correct: ['A', 'C']
+        },
+        {
+          id: 23,
+          type: 'pgk',
+          sectionLabel: 'II. Pilihan Ganda Kompleks',
+          maxScore: 2,
+          instruction: 'Wacanen saben stimulus kanthi premati, banjur pilih pratelan kang bener! (Wangsulan bener bisa luwih saka siji)',
+          stimulus: '<p class="font-bold text-amber-950 mb-1">Stimulus 3 – Pacelathon karo Guru (kanggo soal nomor 23)</p><p class="text-sm leading-relaxed space-y-1">Rina : “Sugeng enjing, Bu. Nyuwun pangapunten, kula telat mlebet kelas.”<br>Bu Guru : “Lho, Rina. Kok telat ?”<br>Rina : “Nyuwun pangapunten, Bu. Tadi ban sepedha kula kempes wonten ing margi.”<br>Bu Guru : “Ya wis, saiki enggal mlebet lan nyiapake buku pelajaran.”<br>Rina : “Inggih, Bu. Matur nuwun.”</p>',
+          prompt: 'Adhedhasar pacelathon antarane Rina lan Bu Guru, pratelan kang bener yaiku … .',
+          options: {
+            A: 'Rina nggunakake basa krama marang Bu Guru kanggo ngajeni wong kang luwih tuwa.',
+            B: 'Bu Guru nggunakake basa ngoko marang Rina amarga Rina iku muride.',
+            C: 'Tembung kula lan wonten ing pacelathon kasebut kalebu basa ngoko lugu.',
+            D: 'Yen Rina ngomong “Aku telat, Bu”, unggah-ungguhe kurang trep marang Bu Guru.'
+          },
+          correct: ['A', 'B', 'D']
+        },
+        {
+          id: 24,
+          type: 'pgk',
+          sectionLabel: 'II. Pilihan Ganda Kompleks',
+          maxScore: 2,
+          instruction: 'Wacanen saben stimulus kanthi premati, banjur pilih pratelan kang bener! (Wangsulan bener bisa luwih saka siji)',
+          stimulus: '<p class="font-bold text-amber-950 mb-1">Stimulus 4 – Pacelathon karo Kanca (kanggo soal nomor 24–25)</p><p class="text-sm leading-relaxed space-y-1">Nalika istirahat, Dimas lan Beni padha ketemu ing ngarep kelas.<br>Dimas : “Ben, kowe arep menyang kantin?”<br>Beni : “Iya, Mas. Aku arep tuku roti. Kowe melu ora?”<br>Dimas : “Aku melu. Mengko ayo bali menyang kelas bareng.”<br>Beni : “Ya, ayo.”</p>',
+          prompt: 'Dimas arep ngajak Pak Guru menyang kantin. Ukara kang trep digunakake Dimas supaya unggah-ungguhe bener yaiku … .',
+          options: {
+            A: '“Pak, panjenengan kersa tindak dhateng kantin ?”',
+            B: '“Pak, kowe arep menyang kantin ora ?”',
+            C: '“Bapak badhe tindak dhateng kantin ?”',
+            D: '“Pak, aku arep menyang kantin, kowe melu.”'
+          },
+          correct: ['A', 'C']
+        },
+        {
+          id: 25,
+          type: 'pgk',
+          sectionLabel: 'II. Pilihan Ganda Kompleks',
+          maxScore: 2,
+          instruction: 'Wacanen saben stimulus kanthi premati, banjur pilih pratelan kang bener! (Wangsulan bener bisa luwih saka siji)',
+          stimulus: '<p class="font-bold text-amber-950 mb-1">Stimulus 4 – Pacelathon karo Kanca (kanggo soal nomor 24–25)</p><p class="text-sm leading-relaxed space-y-1">Nalika istirahat, Dimas lan Beni padha ketemu ing ngarep kelas.<br>Dimas : “Ben, kowe arep menyang kantin?”<br>Beni : “Iya, Mas. Aku arep tuku roti. Kowe melu ora?”<br>Dimas : “Aku melu. Mengko ayo bali menyang kelas bareng.”<br>Beni : “Ya, ayo.”</p>',
+          prompt: 'Tembung basa ngoko kang ana ing pacelathon kasebut (Stimulus 4) yaiku … .',
+          options: { A: 'Kowe.', B: 'Aku.', C: 'Panjenengan.', D: 'Melu.' },
+          correct: ['A', 'B', 'D']
+        },
+        {
+          id: 26,
+          type: 'pgk',
+          sectionLabel: 'II. Pilihan Ganda Kompleks',
+          maxScore: 2,
+          instruction: 'Wacanen saben stimulus kanthi premati, banjur pilih pratelan kang bener! (Wangsulan bener bisa luwih saka siji)',
+          stimulus: '<p class="font-bold text-amber-950 mb-1">Stimulus 5 – Pangerten Tembang Macapat (kanggo soal nomor 26–27)</p><p class="text-sm leading-relaxed">Tembang macapat yaiku salah sawijining karya sastra Jawa kang kaiket dening paugeran tartamtu. Paugeran kasebut diarani guru gatra, guru wilangan, lan guru lagu. Tembang macapat bisa digunakake kanggo menehi pitutur, nggambarake rasa, lan nyritakake lelakon urip manungsa.</p>',
+          prompt: 'Kowe dikongkon nggawe tembang macapat kanggo menehi pitutur marang kanca. Adhedhasar Stimulus 5, langkah kang trep ditindakake yaiku … .',
+          options: {
+            A: 'Nemtokake isi pitutur, banjur milih tembang macapat kang cocog karo isine.',
+            B: 'Nyocogake guru gatra, guru wilangan, lan guru lagu karo tembang kang dipilih.',
+            C: 'Nulis bebas tanpa nggatekake paugeran tembang.',
+            D: 'Nggunakake basa kang gampang dimangerteni lan trep karo pesen pitutur.'
+          },
+          correct: ['A', 'B', 'D']
+        },
+        {
+          id: 27,
+          type: 'pgk',
+          sectionLabel: 'II. Pilihan Ganda Kompleks',
+          maxScore: 2,
+          instruction: 'Wacanen saben stimulus kanthi premati, banjur pilih pratelan kang bener! (Wangsulan bener bisa luwih saka siji)',
+          stimulus: '<p class="font-bold text-amber-950 mb-1">Stimulus 5 – Pangerten Tembang Macapat (kanggo soal nomor 26–27)</p><p class="text-sm leading-relaxed">Tembang macapat yaiku salah sawijining karya sastra Jawa kang kaiket dening paugeran tartamtu. Paugeran kasebut diarani guru gatra, guru wilangan, lan guru lagu. Tembang macapat bisa digunakake kanggo menehi pitutur, nggambarake rasa, lan nyritakake lelakon urip manungsa.</p>',
+          prompt: 'Bab kang kalebu paugeran tembang macapat yaiku … .',
+          options: { A: 'Guru gatra', B: 'Guru wilangan', C: 'Guru lagu', D: 'Guru gambar' },
+          correct: ['A', 'B', 'C']
+        },
+        {
+          id: 28,
+          type: 'pgk',
+          sectionLabel: 'II. Pilihan Ganda Kompleks',
+          maxScore: 2,
+          instruction: 'Wacanen saben stimulus kanthi premati, banjur pilih pratelan kang bener! (Wangsulan bener bisa luwih saka siji)',
+          prompt: 'Gunane sandhangan panyigeg wanda yaiku … .',
+          options: {
+            A: 'Layar kanggo swara r ing pungkasan wanda',
+            B: 'Wignyan kanggo swara h ing pungkasan wanda',
+            C: 'Cecak kanggo swara ng ing pungkasan wanda',
+            D: 'Wulu kanggo swara h ing pungkasan wanda'
+          },
+          correct: ['A', 'B', 'C']
+        },
+        {
+          id: 29,
+          type: 'pgk',
+          sectionLabel: 'II. Pilihan Ganda Kompleks',
+          maxScore: 2,
+          instruction: 'Wacanen saben stimulus kanthi premati, banjur pilih pratelan kang bener! (Wangsulan bener bisa luwih saka siji)',
+          stimulus: '<p class="font-bold text-amber-950 mb-1">Stimulus 6 (kanggo soal nomor 29) – Gotong Royong ing Desa</p><p class="text-sm leading-relaxed">Dina Minggu esuk, warga Desa Sukamaju padha kerja bakti. Kabeh warga tumandang gawe kanthi guyub rukun. Pak Lurah dikenal minangka wong sing andhap asor lan seneng tetulung. Dheweke tansah menehi tuladha marang warga supaya ora mung golek jeneng, nanging uga gelem nyambut gawe kanthi tulus. Nalika kerja bakti, Pak Budi lan Pak Joko padha bahu-membahu ngresiki lingkungan. Kahanan desa katon resik, asri, lan endah.</p>',
+          prompt: 'Adhedhasar Stimulus 6, pratelan kang bener babagan basa rinengga ing teks kasebut yaiku … .',
+          options: {
+            A: 'Guyub rukun kalebu basa rinengga amarga rong tembung kang meh padha surasane digabung kanggo nguwatake teges.',
+            B: 'Dina Minggu esuk kalebu basa rinengga amarga nuduhake wektu.',
+            C: 'Andhap asor kalebu basa rinengga kang nggambarake sipat ngajeni wong liya.',
+            D: 'Pak Budi lan Pak Joko kalebu basa rinengga amarga jeneng wong.'
+          },
+          correct: ['A', 'C']
+        },
+        {
+          id: 30,
+          type: 'pgk',
+          sectionLabel: 'II. Pilihan Ganda Kompleks',
+          maxScore: 2,
+          instruction: 'Wacanen saben stimulus kanthi premati, banjur pilih pratelan kang bener! (Wangsulan bener bisa luwih saka siji)',
+          stimulus: '<p class="font-bold text-amber-950 mb-1">Stimulus 7 (kanggo soal nomor 30)</p><p class="text-sm leading-relaxed space-y-0.5">1. Becik ketitik, ala ketara.<br>2. Ajining diri saka lathi.<br>3. Sapa nandur bakal ngundhuh.<br>4. Alon-alon waton kelakon.</p>',
+          prompt: 'Adhedhasar Stimulus 7, panggunaan paribasan kang trep karo kahanan ing ngisor iki yaiku … .',
+          options: {
+            A: 'Rina sregep nyiram lan ngrawat kembang saben dina, mula saiki kembange mekar. Kahanan iki cocog karo “Sapa nandur bakal ngundhuh”.',
+            B: 'Bu Guru tansah guneman alus lan sopan, mula para siswa ngajeni. Kahanan iki cocog karo “Ajining diri saka lathi”.',
+            C: 'Budi nggarap PR kanthi cepet-cepetan nganti akeh kleru supaya enggal rampung. Kahanan iki cocog karo “Alon-alon waton kelakon”.',
+            D: 'Kepala desa kang tumindak jujur suwe-suwe dipercaya warga tanpa kudu pamer. Kahanan iki cocog karo “Becik ketitik, ala ketara”.'
+          },
+          correct: ['A', 'B', 'D']
+        },
+
+        // III. MENJODOHKAN (31 - 40) - Skor 2 per butir benar
+        {
+          id: 31,
+          type: 'match',
+          sectionLabel: 'III. Menjodohkan',
+          maxScore: 2,
+          instruction: 'Jodohno pranyatan ing Kolom A kaliyan wangsulan ingkang trep wonten ing Kolom B!',
+          prompt: 'Wujud sesambungan sing nduweni teges kanggo menehi greget tetuku, nawakake barang utawa jasa, sing digawe produsen kanthi sarana mediya (cetak, audio, elektronik) utawa papan panggonan umum yaiku … .',
+          correct: 'E'
+        },
+        {
+          id: 32,
+          type: 'match',
+          sectionLabel: 'III. Menjodohkan',
+          maxScore: 2,
+          instruction: 'Jodohno pranyatan ing Kolom A kaliyan wangsulan ingkang trep wonten ing Kolom B!',
+          prompt: 'Nggambarake sawijining obyek (barang, panggonan, utawa kahanan) kanthi gamblang, saengga pamaca kaya-kaya bisa ndeleng, krungu, utawa ngrasakake dhewe yaiku … .',
+          correct: 'A'
+        },
+        {
+          id: 33,
+          type: 'match',
+          sectionLabel: 'III. Menjodohkan',
+          maxScore: 2,
+          instruction: 'Jodohno pranyatan ing Kolom A kaliyan wangsulan ingkang trep wonten ing Kolom B!',
+          prompt: 'Bu Ratna ngomong marang adhine, “Dhik, Pak Guru wis tindak, kowe enggal mangkat sekolah.” Tembung tindak kanggo ngajeni Pak Guru, dene tembung liyane tetep ngoko. Ragam basa kang digunakake Bu Ratna yaiku … .',
+          correct: 'I'
+        },
+        {
+          id: 34,
+          type: 'match',
+          sectionLabel: 'III. Menjodohkan',
+          maxScore: 2,
+          instruction: 'Jodohno pranyatan ing Kolom A kaliyan wangsulan ingkang trep wonten ing Kolom B!',
+          prompt: 'Roni lan Danu padha-padha kelas VI lan wis kenal akrab. Nalika dolanan bal-balan, Roni ngomong, “Danu, kowe wis mangan durung ? Ayo mangan bareng !” Ragam basa kang digunakake Roni yaiku … .',
+          correct: 'H'
+        },
+        {
+          id: 35,
+          type: 'match',
+          sectionLabel: 'III. Menjodohkan',
+          maxScore: 2,
+          instruction: 'Jodohno pranyatan ing Kolom A kaliyan wangsulan ingkang trep wonten ing Kolom B!',
+          prompt: 'Pak Lurah arep nggawe tembang kanggo menehi pitutur marang warga supaya urip rukun lan sumanak. Tembang macapat kang watake grapyak lan trep kanggo tujuan kasebut yaiku … .',
+          correct: 'B'
+        },
+        {
+          id: 36,
+          type: 'match',
+          sectionLabel: 'III. Menjodohkan',
+          maxScore: 2,
+          instruction: 'Jodohno pranyatan ing Kolom A kaliyan wangsulan ingkang trep wonten ing Kolom B!',
+          prompt: 'Mbah Karto nalika enom sregep golek bandha, nanging saiki wis sepuh lan wis mungkur saka urusan donya, luwih seneng nyedhaki Gusti. Tembang macapat kang trep kanggo nggambarake jiwane Mbah Karto yaiku … .',
+          correct: 'D'
+        },
+        {
+          id: 37,
+          type: 'match',
+          sectionLabel: 'III. Menjodohkan',
+          maxScore: 2,
+          instruction: 'Jodohno pranyatan ing Kolom A kaliyan wangsulan ingkang trep wonten ing Kolom B!',
+          prompt: 'Aksara Jawa kang digunakake kanggo nyambung aksara supaya ora diwaca nganggo swara vokal bawaan yaiku … .',
+          correct: 'C'
+        },
+        {
+          id: 38,
+          type: 'match',
+          sectionLabel: 'III. Menjodohkan',
+          maxScore: 2,
+          instruction: 'Jodohno pranyatan ing Kolom A kaliyan wangsulan ingkang trep wonten ing Kolom B!',
+          prompt: 'Sandhangan kang ngasilake swara vokal I yaiku … .',
+          correct: 'J'
+        },
+        {
+          id: 39,
+          type: 'match',
+          sectionLabel: 'III. Menjodohkan',
+          maxScore: 2,
+          instruction: 'Jodohno pranyatan ing Kolom A kaliyan wangsulan ingkang trep wonten ing Kolom B!',
+          prompt: 'Unen-unen kang ajeg panggonane lan duweni teges wantah ora ngemu surasa pepindhan yaiku … .',
+          correct: 'G'
+        },
+        {
+          id: 40,
+          type: 'match',
+          sectionLabel: 'III. Menjodohkan',
+          maxScore: 2,
+          instruction: 'Jodohno pranyatan ing Kolom A kaliyan wangsulan ingkang trep wonten ing Kolom B!',
+          prompt: 'Unen-unen “Kebo nusu gudel” kanggo nggambarake wong sepuh kang tumindake kaya bocah cilik. Unen-unen kasebut kalebu jinis … .',
+          correct: 'F'
+        }
+      ];
+
+      // ===================================================================
+      // 2. STATE APLIKASI
+      // ===================================================================
+      const state = {
+        student: {
+          nama: '',
+          absen: '',
+          kelas: '',
+          tanggal: ''
+        },
+        answers: {},       // { [questionId]: 'A' | ['A','C'] | 'E' }
+        doubts: {},        // { [questionId]: boolean }
+        currentIndex: 0,
+        remainingSeconds: EXAM_CONFIG.durationSeconds,
+        timerInterval: null,
+        navFilter: 'all',
+        resultFilter: 'all',
+        submitted: false,
+        evaluation: null
+      };
+
+      // ===================================================================
+      // 3. INISIALISASI WAKTU REALTIME
+      // ===================================================================
+      function formatRealtimeIndonesianDate(dateObj) {
+        const hariList = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const bulanList = [
+          'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+          'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+        ];
+        const hari = hariList[dateObj.getDay()];
+        const tgl = String(dateObj.getDate()).padStart(2, '0');
+        const bulan = bulanList[dateObj.getMonth()];
+        const tahun = dateObj.getFullYear();
+        const jam = String(dateObj.getHours()).padStart(2, '0');
+        const menit = String(dateObj.getMinutes()).padStart(2, '0');
+        const detik = String(dateObj.getSeconds()).padStart(2, '0');
+
+        return {
+          dateOnly: `${hari}, ${tgl} ${bulan} ${tahun}`,
+          fullRealtime: `${hari}, ${tgl} ${bulan} ${tahun} • ${jam}:${menit}:${detik} WIB`
+        };
+      }
+
+      function startRealtimeClock() {
+        const clockEl = document.getElementById('realtime-clock');
+        const dateInput = document.getElementById('input-tanggal');
+
+        const tick = () => {
+          const now = new Date();
+          const formatted = formatRealtimeIndonesianDate(now);
+          if (clockEl) clockEl.textContent = formatted.fullRealtime;
+          if (dateInput && !state.submitted) {
+            dateInput.value = formatted.fullRealtime;
+          }
+        };
+
+        tick();
+        setInterval(tick, 1000);
+      }
+
+      // ===================================================================
+      // 4. TOAST NOTIFICATION (PENGGANTI ALERT)
+      // ===================================================================
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const palette = {
+          info: 'bg-sky-600 border-sky-300 text-white',
+          success: 'bg-emerald-600 border-emerald-300 text-white',
+          warning: 'bg-amber-500 border-amber-200 text-slate-950',
+          error: 'bg-rose-600 border-rose-300 text-white'
+        };
+
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border-2 shadow-xl text-xs sm:text-sm font-bold flex items-center justify-between gap-3 transition-all duration-300 ${palette[type] || palette.info}`;
+        toast.innerHTML = `<span>${message}</span><button type="button" class="opacity-80 hover:opacity-100 font-black">✕</button>`;
+
+        toast.querySelector('button').addEventListener('click', () => toast.remove());
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(-8px)';
+          setTimeout(() => toast.remove(), 250);
+        }, 3500);
+      }
+
+      // ===================================================================
+      // 5. VALIDASI FORM DATA PRIBADI & MULAI UJIAN
+      // ===================================================================
+      function handleStudentSubmit(e) {
+        e.preventDefault();
+
+        const namaEl = document.getElementById('input-nama');
+        const absenEl = document.getElementById('input-absen');
+        const kelasEl = document.getElementById('input-kelas');
+        const tglEl = document.getElementById('input-tanggal');
+
+        const errNama = document.getElementById('err-nama');
+        const errAbsen = document.getElementById('err-absen');
+        const errKelas = document.getElementById('err-kelas');
+
+        const nama = namaEl.value.trim();
+        const absen = absenEl.value.trim();
+        const kelas = kelasEl.value.trim();
+
+        let valid = true;
+
+        if (!nama) {
+          errNama.classList.remove('hidden');
+          namaEl.classList.add('border-rose-400');
+          valid = false;
+        } else {
+          errNama.classList.add('hidden');
+          namaEl.classList.remove('border-rose-400');
+        }
+
+        const absenNum = Number(absen);
+        if (!absen || Number.isNaN(absenNum) || absenNum < 1 || absenNum > 60) {
+          errAbsen.classList.remove('hidden');
+          absenEl.classList.add('border-rose-400');
+          valid = false;
+        } else {
+          errAbsen.classList.add('hidden');
+          absenEl.classList.remove('border-rose-400');
+        }
+
+        if (!kelas) {
+          errKelas.classList.remove('hidden');
+          kelasEl.classList.add('border-rose-400');
+          valid = false;
+        } else {
+          errKelas.classList.add('hidden');
+          kelasEl.classList.remove('border-rose-400');
+        }
+
+        if (!valid) {
+          showToast('Lengkapi identitas siswa terlebih dahulu ya!', 'warning');
+          return;
+        }
+
+        // Ambil timestamp realtime tepat saat mulai ujian
+        const nowStamp = formatRealtimeIndonesianDate(new Date()).fullRealtime;
+        tglEl.value = nowStamp;
+
+        state.student = {
+          nama,
+          absen: String(absenNum),
+          kelas,
+          tanggal: nowStamp
+        };
+
+        document.getElementById('header-student-info').textContent =
+          `${state.student.nama} • Absen ${state.student.absen} • Kelas ${state.student.kelas} • ${state.student.tanggal}`;
+
+        document.getElementById('login-view').classList.add('hidden');
+        document.getElementById('exam-view').classList.remove('hidden');
+
+        state.currentIndex = 0;
+        state.remainingSeconds = EXAM_CONFIG.durationSeconds;
+        renderQuestion(0);
+        renderQuestionGrid();
+        updateProgressUI();
+        startExamTimer();
+
+        showToast(`Selamat mengerjakan, ${state.student.nama}! Semangat ya! 🌟`, 'success');
+      }
+
+      // ===================================================================
+      // 6. TIMER 90 MENIT
+      // ===================================================================
+      function startExamTimer() {
+        if (state.timerInterval) clearInterval(state.timerInterval);
+
+        const updateTimerText = () => {
+          const mins = Math.floor(state.remainingSeconds / 60);
+          const secs = state.remainingSeconds % 60;
+          const display = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+          const timerEl = document.getElementById('timer-display');
+          const timerBox = document.getElementById('timer-box');
+
+          if (timerEl) timerEl.textContent = display;
+
+          if (state.remainingSeconds <= 300 && timerBox) {
+            timerBox.className = 'flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-rose-100 border-2 border-rose-400 text-rose-900 font-extrabold text-sm sm:text-base animate-pulse';
+          }
+        };
+
+        updateTimerText();
+
+        state.timerInterval = setInterval(() => {
+          if (state.submitted) {
+            clearInterval(state.timerInterval);
+            return;
+          }
+
+          state.remainingSeconds -= 1;
+          updateTimerText();
+
+          if (state.remainingSeconds === 600) {
+            showToast('Waktu tersisa 10 menit lagi!', 'warning');
+          }
+
+          if (state.remainingSeconds <= 0) {
+            clearInterval(state.timerInterval);
+            state.remainingSeconds = 0;
+            updateTimerText();
+            showToast('Waktu pengerjaan 90 menit telah habis. Jawaban otomatis dinilai!', 'info');
+            finalizeExam(true);
+          }
+        }, 1000);
+      }
+
+      // ===================================================================
+      // 7. CEK STATUS TERJAWAB TIAP SOAL
+      // ===================================================================
+      function isQuestionAnswered(q) {
+        const ans = state.answers[q.id];
+        if (q.type === 'pg' || q.type === 'match') {
+          return typeof ans === 'string' && ans.trim().length > 0;
+        }
+        if (q.type === 'pgk') {
+          return Array.isArray(ans) && ans.length > 0;
+        }
+        return false;
+      }
+
+      function getAnsweredCount() {
+        return QUESTIONS.filter(isQuestionAnswered).length;
+      }
+
+      // ===================================================================
+      // 8. RENDER SOAL AKTIF & OPSI JAWABAN
+      // ===================================================================
+      function renderQuestion(index) {
+        state.currentIndex = Math.max(0, Math.min(QUESTIONS.length - 1, index));
+        const q = QUESTIONS[state.currentIndex];
+
+        document.getElementById('q-section-badge').textContent = q.sectionLabel;
+        document.getElementById('q-number-badge').textContent = `Soal No. ${q.id} / ${QUESTIONS.length}`;
+        document.getElementById('q-instruction').textContent = q.instruction;
+        document.getElementById('q-prompt').innerHTML = q.prompt;
+
+        // Stimulus
+        const stimBox = document.getElementById('q-stimulus-box');
+        if (q.stimulus) {
+          stimBox.innerHTML = q.stimulus;
+          stimBox.classList.remove('hidden');
+        } else {
+          stimBox.innerHTML = '';
+          stimBox.classList.add('hidden');
+        }
+
+        // Status tombol Ragu-Ragu
+        const isDoubt = Boolean(state.doubts[q.id]);
+        const doubtBtn = document.getElementById('btn-toggle-doubt');
+        const doubtLabel = document.getElementById('doubt-label');
+        if (isDoubt) {
+          doubtBtn.className = 'btn-3d px-3.5 py-1.5 rounded-xl border-2 border-amber-500 bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer shadow-sm';
+          doubtLabel.textContent = 'Ditandai Ragu-Ragu ✓';
+        } else {
+          doubtBtn.className = 'btn-3d px-3.5 py-1.5 rounded-xl border-2 border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer';
+          doubtLabel.textContent = 'Tandai Ragu-Ragu';
+        }
+
+        // Render pilihan sesuai tipe soal
+        const optionsContainer = document.getElementById('q-options-container');
+        optionsContainer.innerHTML = '';
+
+        if (q.type === 'pg') {
+          const currentVal = state.answers[q.id] || '';
+          Object.entries(q.options).forEach(([key, text]) => {
+            const selected = currentVal === key;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `btn-3d w-full text-left p-4 rounded-2xl border-2 transition flex items-start gap-3.5 cursor-pointer ${
+              selected
+                ? 'border-sky-500 bg-sky-50 ring-2 ring-sky-200 shadow-sm'
+                : 'border-slate-200 bg-white hover:border-sky-300 hover:bg-slate-50'
+            }`;
+            btn.innerHTML = `
+              <span class="w-8 h-8 rounded-xl font-display font-bold text-sm flex items-center justify-center shrink-0 ${
+                selected ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-700'
+              }">${key}</span>
+              <span class="text-sm sm:text-base font-semibold text-slate-800 pt-0.5 leading-snug">${text}</span>
+            `;
+            btn.addEventListener('click', () => {
+              state.answers[q.id] = key;
+              renderQuestion(state.currentIndex);
+              renderQuestionGrid();
+              updateProgressUI();
+            });
+            optionsContainer.appendChild(btn);
+          });
+        } else if (q.type === 'pgk') {
+          const currentArr = Array.isArray(state.answers[q.id]) ? state.answers[q.id] : [];
+          Object.entries(q.options).forEach(([key, text]) => {
+            const checked = currentArr.includes(key);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `btn-3d w-full text-left p-4 rounded-2xl border-2 transition flex items-start gap-3.5 cursor-pointer ${
+              checked
+                ? 'border-purple-500 bg-purple-50 ring-2 ring-purple-200 shadow-sm'
+                : 'border-slate-200 bg-white hover:border-purple-300 hover:bg-slate-50'
+            }`;
+            btn.innerHTML = `
+              <span class="w-7 h-7 rounded-lg border-2 font-extrabold text-sm flex items-center justify-center shrink-0 mt-0.5 ${
+                checked ? 'bg-purple-600 border-purple-600 text-white' : 'border-slate-300 bg-white text-transparent'
+              }">✓</span>
+              <div class="flex-1">
+                <span class="font-extrabold text-purple-800 mr-1.5">${key}.</span>
+                <span class="text-sm sm:text-base font-semibold text-slate-800 leading-snug">${text}</span>
+              </div>
+            `;
+            btn.addEventListener('click', () => {
+              const prev = Array.isArray(state.answers[q.id]) ? [...state.answers[q.id]] : [];
+              const idx = prev.indexOf(key);
+              if (idx >= 0) {
+                prev.splice(idx, 1);
+              } else {
+                prev.push(key);
+              }
+              prev.sort();
+              if (prev.length === 0) {
+                delete state.answers[q.id];
+              } else {
+                state.answers[q.id] = prev;
+              }
+              renderQuestion(state.currentIndex);
+              renderQuestionGrid();
+              updateProgressUI();
+            });
+            optionsContainer.appendChild(btn);
+          });
+        } else if (q.type === 'match') {
+          const currentMatch = state.answers[q.id] || '';
+
+          // Tampilan dropdown & kartu pilihan Kolom B agar nyaman di HP & Laptop
+          const selectWrap = document.createElement('div');
+          selectWrap.className = 'bg-slate-50 p-4 rounded-2xl border-2 border-slate-200 space-y-2';
+          selectWrap.innerHTML = `
+            <label for="match-select-${q.id}" class="block text-xs sm:text-sm font-extrabold text-slate-700">
+              Pilih Pasangan Jawaban (Kolom B):
+            </label>
+            <select id="match-select-${q.id}" class="w-full px-4 py-3 rounded-xl border-2 border-indigo-300 bg-white font-bold text-slate-900 focus:border-indigo-500 outline-none">
+              <option value="">-- Pilih Huruf Jawaban A s.d. J --</option>
+              ${MATCH_CHOICES.map(
+                (c) => `<option value="${c.key}" ${currentMatch === c.key ? 'selected' : ''}>${c.label}</option>`
+              ).join('')}
+            </select>
+          `;
+
+          const selectEl = selectWrap.querySelector('select');
+          selectEl.addEventListener('change', (ev) => {
+            const val = ev.target.value;
+            if (val) {
+              state.answers[q.id] = val;
+            } else {
+              delete state.answers[q.id];
+            }
+            renderQuestion(state.currentIndex);
+            renderQuestionGrid();
+            updateProgressUI();
+          });
+
+          const quickGrid = document.createElement('div');
+          quickGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1';
+          MATCH_CHOICES.forEach((choice) => {
+            const active = currentMatch === choice.key;
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = `btn-3d px-3.5 py-2.5 rounded-xl border-2 text-left text-xs sm:text-sm font-bold flex items-center justify-between cursor-pointer ${
+              active
+                ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm'
+                : 'bg-white border-slate-200 hover:border-indigo-300 text-slate-800'
+            }`;
+            chip.innerHTML = `<span>${choice.label}</span><span>${active ? '✓' : ''}</span>`;
+            chip.addEventListener('click', () => {
+              state.answers[q.id] = choice.key;
+              renderQuestion(state.currentIndex);
+              renderQuestionGrid();
+              updateProgressUI();
+            });
+            quickGrid.appendChild(chip);
+          });
+
+          optionsContainer.appendChild(selectWrap);
+          optionsContainer.appendChild(quickGrid);
+        }
+
+        // Tombol Prev / Next
+        document.getElementById('btn-prev-q').disabled = state.currentIndex === 0;
+        document.getElementById('btn-next-q').disabled = state.currentIndex === QUESTIONS.length - 1;
+      }
+
+      // ===================================================================
+      // 9. NAVIGASI NOMOR SOAL, FILTER & KUNCI TOMBOL SELESAI
+      // ===================================================================
+      function renderQuestionGrid() {
+        const grid = document.getElementById('question-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+
+        const filteredQuestions = QUESTIONS.filter((q) => {
+          const answered = isQuestionAnswered(q);
+          const doubt = Boolean(state.doubts[q.id]);
+          if (state.navFilter === 'unanswered') return !answered;
+          if (state.navFilter === 'doubt') return doubt;
+          return true;
+        });
+
+        if (filteredQuestions.length === 0) {
+          grid.innerHTML = `<p class="col-span-full text-center text-xs text-slate-500 py-4 font-semibold">Tidak ada soal pada filter ini.</p>`;
+          return;
+        }
+
+        filteredQuestions.forEach((q) => {
+          const idx = QUESTIONS.findIndex((item) => item.id === q.id);
+          const isCurrent = idx === state.currentIndex;
+          const answered = isQuestionAnswered(q);
+          const doubt = Boolean(state.doubts[q.id]);
+
+          let styleClasses = 'bg-white border-2 border-slate-300 text-slate-800 hover:border-sky-400';
+          if (doubt) {
+            styleClasses = 'bg-amber-400 border-2 border-amber-500 text-slate-950 font-extrabold';
+          } else if (answered) {
+            styleClasses = 'bg-emerald-500 border-2 border-emerald-600 text-white font-extrabold';
+          }
+
+          const ringClass = isCurrent ? 'ring-3 ring-sky-600 ring-offset-1 scale-105' : '';
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `h-10 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center cursor-pointer ${styleClasses} ${ringClass}`;
+          btn.textContent = q.id;
+          btn.title = `Soal ${q.id} - ${doubt ? 'Ragu-ragu' : answered ? 'Sudah dikerjakan' : 'Belum dikerjakan'}`;
+          btn.addEventListener('click', () => {
+            renderQuestion(idx);
+            renderQuestionGrid();
+          });
+
+          grid.appendChild(btn);
+        });
+      }
+
+      function updateProgressUI() {
+        const answeredCount = getAnsweredCount();
+        const total = QUESTIONS.length;
+        const remaining = total - answeredCount;
+        const pct = Math.round((answeredCount / total) * 100);
+
+        document.getElementById('top-progress-bar').style.width = `${pct}%`;
+        document.getElementById('answered-counter-text').textContent = `${answeredCount} / ${total} Terjawab`;
+
+        const finishBtn = document.getElementById('btn-finish-exam');
+        const warningBox = document.getElementById('incomplete-warning');
+        const remainingText = document.getElementById('remaining-count-text');
+
+        if (remaining > 0) {
+          // Wajib: Jika ada soal yang belum dikerjakan, tombol Selesai tidak bisa diklik
+          finishBtn.disabled = true;
+          warningBox.classList.remove('hidden');
+          remainingText.textContent = String(remaining);
+        } else {
+          finishBtn.disabled = false;
+          warningBox.classList.add('hidden');
+        }
+      }
+
+      // ===================================================================
+      // 10. KOREKSI OTOMATIS SESUAI PEDOMAN PENSKORAN RESMI
+      // ===================================================================
+      function evaluateExam() {
+        let pgScore = 0;
+        let pgkScore = 0;
+        let matchScore = 0;
+
+        const details = QUESTIONS.map((q) => {
+          let earned = 0;
+          let studentFormatted = '-';
+          let keyFormatted = '';
+          let status = 'Salah';
+
+          if (q.type === 'pg') {
+            const ans = state.answers[q.id] || '';
+            studentFormatted = ans ? `${ans}. ${q.options[ans] || ''}` : 'Tidak dijawab';
+            keyFormatted = `${q.correct}. ${q.options[q.correct]}`;
+            if (ans === q.correct) {
+              earned = 1;
+              pgScore += 1;
+              status = 'Benar';
+            }
+          } else if (q.type === 'pgk') {
+            const selected = Array.isArray(state.answers[q.id]) ? state.answers[q.id] : [];
+            const keys = q.correct; // array kunci benar, tanpa pengecoh
+            studentFormatted = selected.length > 0 ? selected.join(', ') : 'Tidak dijawab';
+            keyFormatted = keys.join(', ');
+
+            const hasDistractor = selected.some((item) => !keys.includes(item));
+            const matchedCorrectCount = selected.filter((item) => keys.includes(item)).length;
+
+            if (!hasDistractor && matchedCorrectCount > 0) {
+              if (matchedCorrectCount === keys.length) {
+                earned = 2; // semua kunci dipilih tanpa pengecoh -> skor 2
+                status = 'Benar Penuh';
+              } else {
+                earned = 1; // sebagian kunci dipilih tanpa pengecoh -> skor 1
+                status = 'Benar Sebagian';
+              }
+              pgkScore += earned;
+            } else {
+              earned = 0;
+              status = 'Salah';
+            }
+          } else if (q.type === 'match') {
+            const ans = state.answers[q.id] || '';
+            const studentObj = MATCH_CHOICES.find((m) => m.key === ans);
+            const keyObj = MATCH_CHOICES.find((m) => m.key === q.correct);
+            studentFormatted = studentObj ? studentObj.label : 'Tidak dijawab';
+            keyFormatted = keyObj ? keyObj.label : q.correct;
+
+            if (ans === q.correct) {
+              earned = 2;
+              matchScore += 2;
+              status = 'Benar';
+            }
+          }
+
+          return {
+            id: q.id,
+            sectionLabel: q.sectionLabel,
+            promptPlain: q.prompt.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(),
+            promptHtml: q.prompt,
+            studentAnswer: studentFormatted,
+            correctAnswer: keyFormatted,
+            earned,
+            maxScore: q.maxScore,
+            status
+          };
+        });
+
+        const totalRawScore = pgScore + pgkScore + matchScore; // Maksimum 60
+        const finalGrade = Number(((totalRawScore / EXAM_CONFIG.maxRawScore) * 100).toFixed(2));
+
+        let predicate = 'Perlu Bimbingan';
+        if (finalGrade >= 90) predicate = 'Sangat Baik (A)';
+        else if (finalGrade >= 80) predicate = 'Baik (B)';
+        else if (finalGrade >= 70) predicate = 'Cukup Baik (C)';
+
+        return {
+          pgScore,
+          pgkScore,
+          matchScore,
+          totalRawScore,
+          maxRawScore: EXAM_CONFIG.maxRawScore,
+          finalGrade,
+          predicate,
+          details
+        };
+      }
+
+      // ===================================================================
+      // 11. TAMPILAN HASIL, FORMAT GOOGLE FORM & PENGIRIMAN EMAIL
+      // ===================================================================
+      function buildGoogleFormEmailText(evalData) {
+        const s = state.student;
+        const lines = [
+          'REKAPITULASI HASIL UJIAN - GOOGLE FORM STYLE',
+          '==============================================',
+          'Judul Ujian     : Penilaian Sumantif Akhir Semester (PSAS) Ganjil',
+          'Mata Pelajaran  : Bahasa Jawa',
+          'Kelas           : ' + s.kelas,
+          'Tahun Pelajaran : ' + EXAM_CONFIG.academicYear,
+          '----------------------------------------------',
+          'Nama Siswa      : ' + s.nama,
+          'No. Absen       : ' + s.absen,
+          'Waktu Ujian     : ' + s.tanggal,
+          '----------------------------------------------',
+          'Skor PG (1-20)          : ' + evalData.pgScore + ' / 20',
+          'Skor PG Kompleks (21-30): ' + evalData.pgkScore + ' / 20',
+          'Skor Menjodohkan (31-40): ' + evalData.matchScore + ' / 20',
+          'Total Skor Perolehan    : ' + evalData.totalRawScore + ' / ' + evalData.maxRawScore,
+          'NILAI AKHIR             : ' + evalData.finalGrade + ' (' + evalData.predicate + ')',
+          '==============================================',
+          'RINCIAN JAWABAN PER SOAL (1 - 40):'
+        ];
+
+        evalData.details.forEach((item) => {
+          lines.push(
+            `No. ${String(item.id).padStart(2, '0')} | Jawab: ${item.studentAnswer} | Kunci: ${item.correctAnswer} | Skor: ${item.earned}/${item.maxScore} (${item.status})`
+          );
+        });
+
+        return lines.join('\n');
+      }
+
+      function triggerEmailReport(evalData) {
+        const subject = encodeURIComponent(
+          `[HASIL PSAS BAHASA JAWA] ${state.student.nama} (Absen ${state.student.absen} - ${state.student.kelas}) - Nilai: ${evalData.finalGrade}`
+        );
+        const bodyText = buildGoogleFormEmailText(evalData);
+        const bodyEncoded = encodeURIComponent(bodyText);
+        const mailtoUrl = `mailto:${EXAM_CONFIG.teacherEmail}?subject=${subject}&body=${bodyEncoded}`;
+
+        const mailtoLink = document.getElementById('mailto-direct-link');
+        mailtoLink.href = mailtoUrl;
+
+        const statusDetail = document.getElementById('email-status-detail');
+        statusDetail.innerHTML = `
+          Rekapitulasi lengkap 40 butir soal & nilai akhir <strong>${evalData.finalGrade}</strong> telah disusun otomatis untuk dikirim ke <strong>${EXAM_CONFIG.teacherEmail}</strong>. Klik <em>Buka di Aplikasi Email</em> bila jendela email belum terbuka otomatis.
+        `;
+
+        // Upaya membuka aplikasi email bawaan perangkat secara otomatis
+        try {
+          const tempA = document.createElement('a');
+          tempA.href = mailtoUrl;
+          tempA.style.display = 'none';
+          document.body.appendChild(tempA);
+          tempA.click();
+          setTimeout(() => tempA.remove(), 300);
+        } catch (err) {
+          // Jika diblokir browser, tombol manual tetap tersedia
+        }
+      }
+
+      function renderResultPage(evalData) {
+        document.getElementById('exam-view').classList.add('hidden');
+        document.getElementById('result-view').classList.remove('hidden');
+
+        document.getElementById('result-student-meta').textContent =
+          `Nama: ${state.student.nama} • No. Absen: ${state.student.absen} • Kelas: ${state.student.kelas} • ${state.student.tanggal}`;
+
+        document.getElementById('final-score-value').textContent = String(evalData.finalGrade);
+        document.getElementById('final-raw-score-text').textContent =
+          `Skor: ${evalData.totalRawScore} / ${evalData.maxRawScore}`;
+
+        document.getElementById('stat-pg-score').textContent = `${evalData.pgScore} / 20`;
+        document.getElementById('stat-pgk-score').textContent = `${evalData.pgkScore} / 20`;
+        document.getElementById('stat-match-score').textContent = `${evalData.matchScore} / 20`;
+        document.getElementById('stat-predicate').textContent = evalData.predicate;
+
+        renderResultItemsList(evalData);
+        triggerEmailReport(evalData);
+
+        if (typeof confetti === 'function') {
+          confetti({
+            particleCount: 80,
+            spread: 70,
+            origin: { y: 0.6 }
+          });
+        }
+      }
+
+      function renderResultItemsList(evalData) {
+        const listEl = document.getElementById('result-items-list');
+        if (!listEl) return;
+        listEl.innerHTML = '';
+
+        const items = evalData.details.filter((d) => {
+          if (state.resultFilter === 'wrong') {
+            return d.earned < d.maxScore;
+          }
+          return true;
+        });
+
+        if (items.length === 0) {
+          listEl.innerHTML = `
+            <div class="p-6 rounded-2xl bg-emerald-50 border border-emerald-200 text-center text-emerald-900 font-bold">
+              Hebat! Semua jawabanmu sudah sempurna pada bagian ini! 🌟
+            </div>
+          `;
+          return;
+        }
+
+        items.forEach((item) => {
+          const isPerfect = item.earned === item.maxScore;
+          const isPartial = item.earned > 0 && item.earned < item.maxScore;
+
+          const cardBorder = isPerfect
+            ? 'border-emerald-200 bg-emerald-50/30'
+            : isPartial
+            ? 'border-amber-200 bg-amber-50/30'
+            : 'border-rose-200 bg-rose-50/30';
+
+          const badgeClass = isPerfect
+            ? 'bg-emerald-100 text-emerald-800'
+            : isPartial
+            ? 'bg-amber-100 text-amber-900'
+            : 'bg-rose-100 text-rose-800';
+
+          const card = document.createElement('div');
+          card.className = `p-4 sm:p-5 rounded-2xl border-2 ${cardBorder} space-y-2.5`;
+          card.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-extrabold">No. ${item.id}</span>
+                <span class="text-xs font-bold text-slate-500">${item.sectionLabel}</span>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-extrabold ${badgeClass}">
+                ${item.status} • Skor ${item.earned}/${item.maxScore}
+              </span>
+            </div>
+
+            <p class="text-sm sm:text-base font-bold text-slate-900 leading-snug">${item.promptHtml}</p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs sm:text-sm">
+              <div class="p-2.5 rounded-xl bg-white border border-slate-200">
+                <span class="text-slate-500 font-semibold block text-xs">Jawaban Kamu:</span>
+                <span class="font-bold text-slate-900">${item.studentAnswer}</span>
+              </div>
+              <div class="p-2.5 rounded-xl bg-white border border-slate-200">
+                <span class="text-slate-500 font-semibold block text-xs">Kunci Jawaban:</span>
+                <span class="font-bold text-emerald-700">${item.correctAnswer}</span>
+              </div>
+            </div>
+          `;
+          listEl.appendChild(card);
+        });
+      }
+
+      // ===================================================================
+      // 12. EKSPOR HASIL UJIAN KE PDF DENGAN TABEL LENGKAP
+      // ===================================================================
+      function downloadResultPDF() {
+        if (!state.evaluation) {
+          showToast('Data hasil ujian belum tersedia.', 'error');
+          return;
+        }
+
+        try {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({
+            orientation: 'portrait',
+            unit: 'mm',
+            format: 'a4'
+          });
+
+          const ev = state.evaluation;
+          const st = state.student;
+
+          // Header Dokumen PDF
+          doc.setFillColor(2, 132, 199);
+          doc.rect(0, 0, 210, 32, 'F');
+
+          doc.setTextColor(255, 255, 255);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(14);
+          doc.text('HASIL PENILAIAN SUMATIF AKHIR SEMESTER (PSAS)', 105, 13, { align: 'center' });
+
+          doc.setFontSize(10);
+          doc.setFont('helvetica', 'normal');
+          doc.text('SDN 2 RANCANGKENCONO LAMONGAN • BAHASA JAWA KELAS VI • TP 2026/2027', 105, 20, { align: 'center' });
+          doc.text(`Terkirim ke Email Guru: ${EXAM_CONFIG.teacherEmail}`, 105, 26, { align: 'center' });
+
+          // Tabel Identitas & Ringkasan Nilai
+          doc.setTextColor(15, 23, 42);
+          doc.autoTable({
+            startY: 37,
+            theme: 'grid',
+            styles: { fontSize: 9, cellPadding: 2.2 },
+            headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255] },
+            body: [
+              ['Nama Siswa', st.nama, 'Nilai Akhir', `${ev.finalGrade} (${ev.predicate})`],
+              ['No. Absen', st.absen, 'Skor Perolehan', `${ev.totalRawScore} / ${ev.maxRawScore}`],
+              ['Kelas', st.kelas, 'Skor PG / PGK / Jodoh', `${ev.pgScore} / ${ev.pgkScore} / ${ev.matchScore}`],
+              ['Tanggal Ujian', st.tanggal, 'Status Ujian', 'Selesai & Terkoreksi']
+            ]
+          });
+
+          // Tabel Rincian 40 Soal
+          const tableRows = ev.details.map((item) => [
+            String(item.id),
+            item.sectionLabel.replace(/^[I]+\.\s*/, ''),
+            item.studentAnswer,
+            item.correctAnswer,
+            `${item.earned}/${item.maxScore}`,
+            item.status
+          ]);
+
+          doc.autoTable({
+            startY: doc.lastAutoTable.finalY + 6,
+            theme: 'striped',
+            head: [['No.', 'Bentuk Soal', 'Jawaban Siswa', 'Kunci Jawaban', 'Skor', 'Keterangan']],
+            body: tableRows,
+            styles: { fontSize: 8, cellPadding: 1.8, overflow: 'linebreak' },
+            headStyles: { fillColor: [2, 132, 199], textColor: [255, 255, 255], fontStyle: 'bold' },
+            columnStyles: {
+              0: { cellWidth: 11, halign: 'center' },
+              1: { cellWidth: 28 },
+              2: { cellWidth: 48 },
+              3: { cellWidth: 48 },
+              4: { cellWidth: 16, halign: 'center' },
+              5: { cellWidth: 29, halign: 'center' }
+            }
+          });
+
+          const safeName = st.nama.replace(/[^a-zA-Z0-9_-]+/g, '_') || 'Siswa';
+          doc.save(`Hasil_PSAS_Bahasa_Jawa_${safeName}_Absen_${st.absen}.pdf`);
+          showToast('File PDF hasil ujian berhasil diunduh! 📄', 'success');
+        } catch (err) {
+          showToast('Gagal membuat PDF. Silakan coba lagi.', 'error');
+        }
+      }
+
+      // ===================================================================
+      // 13. KONFIRMASI & FINALISASI UJIAN
+      // ===================================================================
+      function openSubmitModal() {
+        const answered = getAnsweredCount();
+        if (answered < QUESTIONS.length) {
+          showToast(`Masih ada ${QUESTIONS.length - answered} soal yang belum dikerjakan!`, 'warning');
+          return;
+        }
+
+        const doubtCount = Object.values(state.doubts).filter(Boolean).length;
+        const summaryBox = document.getElementById('modal-summary-box');
+        summaryBox.innerHTML = `
+          <div class="flex justify-between"><span>Nama Siswa:</span><strong>${state.student.nama}</strong></div>
+          <div class="flex justify-between"><span>No. Absen / Kelas:</span><strong>${state.student.absen} / ${state.student.kelas}</strong></div>
+          <div class="flex justify-between"><span>Soal Terjawab:</span><strong class="text-emerald-700">${answered} / ${QUESTIONS.length} Soal</strong></div>
+          <div class="flex justify-between"><span>Ditandai Ragu-Ragu:</span><strong class="text-amber-700">${doubtCount} Soal</strong></div>
+        `;
+
+        const modal = document.getElementById('submit-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeSubmitModal() {
+        const modal = document.getElementById('submit-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function finalizeExam(isAuto = false) {
+        if (state.submitted) return;
+        state.submitted = true;
+        closeSubmitModal();
+
+        if (state.timerInterval) clearInterval(state.timerInterval);
+
+        const evaluation = evaluateExam();
+        state.evaluation = evaluation;
+        renderResultPage(evaluation);
+
+        if (!isAuto) {
+          showToast('Ujian selesai! Nilaimu sudah keluar.', 'success');
+        }
+      }
+
+      // ===================================================================
+      // 14. EVENT LISTENERS UTAMA
+      // ===================================================================
+      function bindEvents() {
+        document.getElementById('student-form').addEventListener('submit', handleStudentSubmit);
+
+        document.getElementById('btn-prev-q').addEventListener('click', () => {
+          renderQuestion(state.currentIndex - 1);
+          renderQuestionGrid();
+        });
+
+        document.getElementById('btn-next-q').addEventListener('click', () => {
+          renderQuestion(state.currentIndex + 1);
+          renderQuestionGrid();
+        });
+
+        document.getElementById('btn-toggle-doubt').addEventListener('click', () => {
+          const q = QUESTIONS[state.currentIndex];
+          state.doubts[q.id] = !state.doubts[q.id];
+          renderQuestion(state.currentIndex);
+          renderQuestionGrid();
+        });
+
+        // Filter navigasi soal
+        document.querySelectorAll('.filter-nav-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.navFilter = btn.dataset.filter;
+            document.querySelectorAll('.filter-nav-btn').forEach((b) => {
+              b.className = 'filter-nav-btn flex-1 py-1.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer';
+            });
+            btn.className = 'filter-nav-btn flex-1 py-1.5 px-2 rounded-xl bg-slate-900 text-white cursor-pointer';
+            renderQuestionGrid();
+          });
+        });
+
+        // Toggle drawer navigasi di layar kecil
+        document.getElementById('toggle-nav-drawer-btn').addEventListener('click', () => {
+          const panel = document.getElementById('nav-panel');
+          panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+
+        // Tombol Selesai & Modal Konfirmasi
+        document.getElementById('btn-finish-exam').addEventListener('click', openSubmitModal);
+        document.getElementById('modal-cancel-btn').addEventListener('click', closeSubmitModal);
+        document.getElementById('modal-confirm-btn').addEventListener('click', () => finalizeExam(false));
+
+        // Filter daftar hasil
+        document.querySelectorAll('.res-filter-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.resultFilter = btn.dataset.resFilter;
+            document.querySelectorAll('.res-filter-btn').forEach((b) => {
+              b.className = 'res-filter-btn px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+            });
+            btn.className = 'res-filter-btn px-3 py-1.5 rounded-xl bg-slate-900 text-white cursor-pointer';
+            if (state.evaluation) renderResultItemsList(state.evaluation);
+          });
+        });
+
+        // Salin rekap teks
+        document.getElementById('btn-copy-summary').addEventListener('click', () => {
+          if (!state.evaluation) return;
+          const text = buildGoogleFormEmailText(state.evaluation);
+          const tempArea = document.createElement('textarea');
+          tempArea.value = text;
+          document.body.appendChild(tempArea);
+          tempArea.select();
+          document.execCommand('copy');
+          document.body.removeChild(tempArea);
+          showToast('Rekapitulasi hasil ujian berhasil disalin ke clipboard!', 'success');
+        });
+
+        // Download PDF
+        document.getElementById('btn-download-pdf').addEventListener('click', downloadResultPDF);
+
+        // Kerjakan ulang
+        document.getElementById('btn-retake-exam').addEventListener('click', () => {
+          window.location.reload();
+        });
+      }
+
+      // ===================================================================
+      // 15. BOOTSTRAP APLIKASI
+      // ===================================================================
+      window.addEventListener('DOMContentLoaded', () => {
+        startRealtimeClock();
+        bindEvents();
+      });
+    })();
+  </script>
+</body>
+</html>
